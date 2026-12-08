@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Site — Fond d'écran Défilant Animé</title>
+  <style>
+    :root {
+      --bg-dark: #060b08;
+      --bg-card: rgba(16, 30, 23, 0.82);
+      --accent: #d4af37;
+      --accent-hover: #e6c656;
+      --text-main: #f4f7f5;
+      --text-muted: #a6b8ae;
+      --border: rgba(212, 175, 55, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    /* =========================================================
+       FOND D'ÉCRAN ANIMÉ DÉFILANT (MUR VISUEL + GRILLE + HALOS)
+       ========================================================= */
+    .scrolling-wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: #060b08;
+      pointer-events: none;
+    }
+
+    /* Voile sombre par-dessus le fond pour garder le texte 100% lisible */
+    .scrolling-wallpaper::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(6, 11, 8, 0.55) 0%, rgba(6, 11, 8, 0.92) 85%),
+        linear-gradient(to bottom, rgba(6, 11, 8, 0.75), rgba(6, 11, 8, 0.9));
+      z-index: 2;
+    }
+
+    /* Conteneur incliné des rangées qui défilent */
+    .wallpaper-tracks {
+      position: absolute;
+      inset: -25%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.25rem;
+      transform: rotate(-8deg) scale(1.1);
+      opacity: 0.45;
+      z-index: 1;
+    }
+
+    .track-row {
+      display: flex;
+      gap: 1.25rem;
+      width: max-content;
+    }
+
+    .track-row.left {
+      animation: slideLeft 32s linear infinite;
+    }
+
+    .track-row.right {
+      animation: slideRight 36s linear infinite;
+    }
+
+    @keyframes slideLeft {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @keyframes slideRight {
+      0% { transform: translate3d(-50%, 0, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* Tuiles du fond défilant (remplaçables par tes images via background-image) */
+    .wall-tile {
+      width: 280px;
+      height: 175px;
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      background-size: cover;
+      background-position: center;
+      background-color: #13261d;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: flex-end;
+      padding: 1rem;
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 1px;
+      color: rgba(212, 175, 55, 0.75);
+      text-transform: uppercase;
+    }
+
+    /* Dégradés visuels par défaut (remplace par url('ton-image.jpg') si tu veux tes propres visuels) */
+    .t1 { background-image: linear-gradient(135deg, #1b4332, #081c15); }
+    .t2 { background-image: linear-gradient(135deg, #2d3a1e, #0f1a12); }
+    .t3 { background-image: linear-gradient(135deg, #3a2e16, #0d1511); }
+    .t4 { background-image: linear-gradient(135deg, #16382b, #09130f); }
+
+    /* Halos lumineux animés */
+    .ambient-glow {
+      position: absolute;
+      width: 520px;
+      height: 520px;
+      border-radius: 50%;
+      filter: blur(120px);
+      opacity: 0.25;
+      z-index: 3;
+      animation: pulseMove 14s ease-in-out infinite alternate;
+    }
+
+    .glow-a {
+      background: #227c53;
+      top: -10%;
+      left: -5%;
+    }
+
+    .glow-b {
+      background: #d4af37;
+      bottom: -15%;
+      right: -5%;
+      animation-delay: -6s;
+    }
+
+    @keyframes pulseMove {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(70px, -50px) scale(1.15); }
+    }
+
+    /* --- OUVERTURE VIDÉO --- */
+    #video-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+
+    #video-intro.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #video-intro video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .intro-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.25));
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2rem;
+    }
+
+    .intro-top {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-skip {
+      background: rgba(19, 34, 27, 0.85);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 0.65rem 1.2rem;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      backdrop-filter: blur(6px);
+      transition: all 0.25s ease;
+    }
+
+    .btn-skip:hover {
+      background: var(--accent);
+      color: #0b1410;
+    }
+
+    .intro-bottom {
+      text-align: center;
+      max-width: 650px;
+      margin: 0 auto 2rem;
+    }
+
+    .intro-bottom h1 {
+      font-size: clamp(1.8rem, 4vw, 3rem);
+      margin-bottom: 0.75rem;
+    }
+
+    .intro-bottom p {
+      color: var(--text-muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0b1410;
+      border: none;
+      padding: 0.8rem 1.6rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.3);
+    }
+
+    .btn-secondary {
+      background: rgba(11, 20, 16, 0.72);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1.4rem;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(212, 175, 55, 0.14);
+    }
+
+    /* --- NAVIGATION --- */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(6, 11, 8, 0.8);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-decoration: none;
+      letter-spacing: 1.5px;
+    }
+
+    nav {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      background: transparent;
+      color: var(--text-main);
+      border: 1px solid transparent;
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .nav-btn.active {
+      background: var(--accent);
+      color: #0b1410;
+      font-weight: 700;
+    }
+
+    .btn-replay {
+      background: transparent;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-replay:hover {
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    /* --- CONTENU --- */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    .page {
+      display: none;
+      animation: slideUpFade 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes slideUpFade {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-box {
+      background: linear-gradient(135deg, rgba(16, 30, 23, 0.86), rgba(11, 22, 17, 0.78));
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    .hero-box h2 {
+      font-size: clamp(1.6rem, 3vw, 2.3rem);
+      margin-bottom: 0.75rem;
+    }
+
+    .hero-box p {
+      color: var(--text-muted);
+      max-width: 680px;
+      margin-bottom: 1.5rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.25rem;
+      margin-top: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.35rem;
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-5px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-thumb {
+      height: 150px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #1b3126, #112019);
+      border: 1px solid rgba(212, 175, 55, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+
+    .card h3 {
+      margin-bottom: 0.45rem;
+      font-size: 1.1rem;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .price {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin: 0.75rem 0;
+    }
+
+    .price-list {
+      list-style: none;
+      margin: 1rem 0 1.5rem;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .price-list li {
+      padding: 0.35rem 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .faq-list {
+      display: grid;
+      gap: 0.85rem;
+      margin-top: 1.5rem;
+      max-width: 800px;
+    }
+
+    details {
+      background: var(--bg-card);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.1rem 1.3rem;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::after {
+      content: "+";
+      color: var(--accent);
+      font-size: 1.3rem;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p {
+      color: var(--text-muted);
+      margin-top: 0.8rem;
+      font-size: 0.94rem;
+    }
+
+    /* --- FORMULAIRE DEVIS & COMMANDE SIGNAL --- */
+    .quote-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+      margin-top: 1.25rem;
+      align-items: start;
+    }
+
+    form {
+      display: grid;
+      gap: 1rem;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      padding: 2rem;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+
+    label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 11, 8, 0.85);
+      color: var(--text-main);
+      font-family: inherit;
+      margin-top: 0.35rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .summary-box {
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem;
+    }
+
+    .summary-preview {
+      background: rgba(6, 11, 8, 0.88);
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      white-space: pre-line;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+      margin: 1rem 0 1.25rem;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .track-row.left, .track-row.right, .ambient-glow {
+        animation: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- FOND D'ÉCRAN ANIMÉ DÉFILANT -->
+  <div class="scrolling-wallpaper" aria-hidden="true">
+    <div class="ambient-glow glow-a"></div>
+    <div class="ambient-glow glow-b"></div>
+
+    <div class="wallpaper-tracks">
+      <!-- Rangée 1 (défile vers la gauche) -->
+      <div class="track-row left">
+        <div class="wall-tile t1">Collection 01</div>
+        <div class="wall-tile t2">Édition Exclusive</div>
+        <div class="wall-tile t3">Catalogue</div>
+        <div class="wall-tile t4">Sur-Mesure</div>
+        <div class="wall-tile t1">Collection 01</div>
+        <div class="wall-tile t2">Édition Exclusive</div>
+        <div class="wall-tile t3">Catalogue</div>
+        <div class="wall-tile t4">Sur-Mesure</div>
+      </div>
+
+      <!-- Rangée 2 (défile vers la droite) -->
+      <div class="track-row right">
+        <div class="wall-tile t3">Nouveautés</div>
+        <div class="wall-tile t4">Galerie Visuelle</div>
+        <div class="wall-tile t1">Devis Express</div>
+        <div class="wall-tile t2">Contact Signal</div>
+        <div class="wall-tile t3">Nouveautés</div>
+        <div class="wall-tile t4">Galerie Visuelle</div>
+        <div class="wall-tile t1">Devis Express</div>
+        <div class="wall-tile t2">Contact Signal</div>
+      </div>
+
+      <!-- Rangée 3 (défile vers la gauche) -->
+      <div class="track-row left">
+        <div class="wall-tile t2">Sélection</div>
+        <div class="wall-tile t1">Formules & Tarifs</div>
+        <div class="wall-tile t4">Qualité Premium</div>
+        <div class="wall-tile t3">Support Direct</div>
+        <div class="wall-tile t2">Sélection</div>
+        <div class="wall-tile t1">Formules & Tarifs</div>
+        <div class="wall-tile t4">Qualité Premium</div>
+        <div class="wall-tile t3">Support Direct</div>
+      </div>
+
+      <!-- Rangée 4 (défile vers la droite) -->
+      <div class="track-row right">
+        <div class="wall-tile t4">Univers</div>
+        <div class="wall-tile t3">Créations</div>
+        <div class="wall-tile t2">Offres</div>
+        <div class="wall-tile t1">Signal Direct</div>
+        <div class="wall-tile t4">Univers</div>
+        <div class="wall-tile t3">Créations</div>
+        <div class="wall-tile t2">Offres</div>
+        <div class="wall-tile t1">Signal Direct</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OUVERTURE VIDÉO -->
+  <div id="video-intro">
+    <video id="intro-player" autoplay muted playsinline>
+      <source src="ta-video.mp4" type="video/mp4" />
+      Votre navigateur ne supporte pas la lecture vidéo.
+    </video>
+
+    <div class="intro-overlay">
+      <div class="intro-top">
+        <button class="btn-skip" id="skip-intro">Passer l'intro →</button>
+      </div>
+      <div class="intro-bottom">
+        <h1>Bienvenue</h1>
+        <p>Découvre la vidéo d'ouverture puis accède au menu sur fond animé défilant.</p>
+        <button class="btn-primary" id="enter-site">Accéder au menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGATION MULTI-PAGES -->
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand" data-page="accueil">MON SITE</a>
+
+      <nav aria-label="Menu principal">
+        <button class="nav-btn active" data-page="accueil">Accueil</button>
+        <button class="nav-btn" data-page="catalogue">Catalogue</button>
+        <button class="nav-btn" data-page="nouveautes">Nouveautés</button>
+        <button class="nav-btn" data-page="galerie">Galerie</button>
+        <button class="nav-btn" data-page="tarifs">Tarifs</button>
+        <button class="nav-btn" data-page="devis">Devis & Commande</button>
+        <button class="nav-btn" data-page="faq">FAQ</button>
+        <button class="nav-btn" data-page="apropos">À propos</button>
+      </nav>
+
+      <button class="btn-replay" id="replay-intro">Revoir l'intro</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. ACCUEIL -->
+    <section id="accueil" class="page active">
+      <div class="hero-box">
+        <h2>Accueil</h2>
+        <p>
+          La vidéo lance l'expérience en plein écran, suivie de ton menu complet posé sur un mur de visuels animés défilant en continu.
+        </p>
+        <div class="actions-row">
+          <button class="btn-primary" onclick="openPage('devis')">Demander un devis sur Signal</button>
+          <button class="btn-secondary" onclick="openPage('catalogue')">Voir le catalogue</button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="card-thumb">Catalogue & Nouveautés</div>
+          <h3>Collections</h3>
+          <p>Présente tes offres, créations ou prestations par catégorie.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Galerie & Tarifs</div>
+          <h3>Visuels & Formules</h3>
+          <p>Mets en avant tes visuels et tes tarifs de référence.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Signal</div>
+          <h3>Commande & Devis</h3>
+          <p>Génère un récapitulatif clair prêt à être envoyé sur Signal.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. CATALOGUE -->
+    <section id="catalogue" class="page">
+      <h2>Catalogue</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-thumb">Article 01</div>
+          <h3>Offre Essentielle</h3>
+          <p>Prestation standard adaptée aux besoins courants.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Article 02</div>
+          <h3>Offre Intermédiaire</h3>
+          <p>Formule complète avec options supplémentaires.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Article 03</div>
+          <h3>Offre Complète</h3>
+          <p>Accompagnement avancé et livraison prioritaire.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Article 04</div>
+          <h3>Offre Sur-mesure</h3>
+          <p>Configuration personnalisée selon votre demande.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. NOUVEAUTÉS -->
+    <section id="nouveautes" class="page">
+      <h2>Nouveautés</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-thumb">Nouveau #1</div>
+          <h3>Dernier ajout</h3>
+          <p>Présentation détaillée de ta dernière nouveauté.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb">Nouveau #2</div>
+          <h3>Édition récente</h3>
+          <p>Mise en avant d'une sortie récente.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. GALERIE -->
+    <section id="galerie" class="page">
+      <h2>Galerie</h2>
+      <div class="grid">
+        <div class="card">
+          <div class="card-thumb" style="height: 210px;">Visuel 01</div>
+          <h3>Aperçu #1</h3>
+          <p>Présentation visuelle de vos réalisations.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb" style="height: 210px;">Visuel 02</div>
+          <h3>Aperçu #2</h3>
+          <p>Présentation visuelle de vos réalisations.</p>
+        </div>
+        <div class="card">
+          <div class="card-thumb" style="height: 210px;">Visuel 03</div>
+          <h3>Aperçu #3</h3>
+          <p>Présentation visuelle de vos réalisations.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. TARIFS -->
+    <section id="tarifs" class="page">
+      <h2>Tarifs & Formules</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Formule 1</h3>
+          <div class="price">49 €</div>
+          <ul class="price-list">
+            <li>Option de base incluse</li>
+            <li>Réponse rapide</li>
+            <li>Devis clair</li>
+          </ul>
+          <button class="btn-primary" onclick="selectPlanAndGo('Formule 1 (49 €)')">Demander un devis</button>
+        </div>
+        <div class="card">
+          <h3>Formule 2</h3>
+          <div class="price">99 €</div>
+          <ul class="price-list">
+            <li>Options étendues</li>
+            <li>Suivi dédié</li>
+            <li>Devis détaillé</li>
+          </ul>
+          <button class="btn-primary" onclick="selectPlanAndGo('Formule 2 (99 €)')">Demander un devis</button>
+        </div>
+        <div class="card">
+          <h3>Sur-mesure</h3>
+          <div class="price">Sur devis</div>
+          <ul class="price-list">
+            <li>Paramètres personnalisés</li>
+            <li>Quantité flexible</li>
+            <li>Échange direct Signal</li>
+          </ul>
+          <button class="btn-primary" onclick="selectPlanAndGo('Sur-mesure')">Demander un devis</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. DEVIS & COMMANDE SIGNAL -->
+    <section id="devis" class="page">
+      <h2>Demande de commande & Envoi de devis sur Signal</h2>
+      <p style="color: var(--text-muted); margin-top: 0.4rem;">
+        Remplis les détails de ta commande ou de ta demande de devis pour préparer l'envoi vers Signal.
+      </p>
+
+      <div class="quote-layout">
+        <form id="quote-form">
+          <div>
+            <label for="client-name">Nom ou pseudo</label>
+            <input id="client-name" type="text" placeholder="Ex. Alex" required />
+          </div>
+
+          <div>
+            <label for="request-type">Type de demande</label>
+            <select id="request-type">
+              <option value="Demande de devis">Demande de devis</option>
+              <option value="Demande de commande">Demande de commande</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="selected-item">Article / Formule</label>
+            <select id="selected-item">
+              <option value="Formule 1 (49 €)">Formule 1 (49 €)</option>
+              <option value="Formule 2 (99 €)">Formule 2 (99 €)</option>
+              <option value="Offre Essentielle">Offre Essentielle</option>
+              <option value="Offre Complète">Offre Complète</option>
+              <option value="Sur-mesure">Sur-mesure</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="quantity">Quantité</label>
+            <input id="quantity" type="number" min="1" value="1" required />
+          </div>
+
+          <div>
+            <label for="details">Précisions / Notes</label>
+            <textarea id="details" rows="3" placeholder="Délai souhaité, options, remarques..."></textarea>
+          </div>
+
+          <div class="actions-row">
+            <button type="submit" class="btn-primary">Ouvrir Signal avec le devis</button>
+            <button type="button" class="btn-secondary" id="copy-summary">Copier le texte</button>
+          </div>
+        </form>
+
+        <div class="summary-box">
+          <h3>Aperçu du message Signal</h3>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+            Ce texte se met à jour automatiquement à partir du formulaire :
+          </p>
+          <div class="summary-preview" id="summary-preview"></div>
+          <p style="color: var(--text-muted); font-size: 0.85rem;">
+            Astuce : si ton navigateur ouvre Signal sans pré-remplir le texte, clique sur <strong>Copier le texte</strong> puis colle-le dans la conversation Signal.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. FAQ -->
+    <section id="faq" class="page">
+      <h2>Questions fréquentes (FAQ)</h2>
+      <div class="faq-list">
+        <details open>
+          <summary>Comment mettre mes propres photos dans le fond d'écran défilant ?</summary>
+          <p>Dans le CSS, modifie les classes <code>.t1</code>, <code>.t2</code>, <code>.t3</code>, <code>.t4</code> avec <code>background-image: url('ton-image.jpg');</code> pour afficher tes propres visuels dans les rangées défilantes.</p>
+        </details>
+        <details>
+          <summary>Comment remplacer la vidéo d'ouverture ?</summary>
+          <p>Place ton fichier vidéo à côté de <code>index.html</code> et modifie <code>src="ta-video.mp4"</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <!-- 8. À PROPOS -->
+    <section id="apropos" class="page">
+      <div class="hero-box">
+        <h2>À propos</h2>
+        <p>
+          Présente ici ton activité, tes conditions de devis et tes modalités de prise de contact.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // Remplace par ton numéro au format international sans "+" ni espaces (ex: "33759169439")
+    const SIGNAL_PHONE = "33759169439";
+
+    const intro = document.getElementById("video-intro");
+    const player = document.getElementById("intro-player");
+    const skipBtn = document.getElementById("skip-intro");
+    const enterBtn = document.getElementById("enter-site");
+    const replayBtn = document.getElementById("replay-intro");
+    const navButtons = document.querySelectorAll(".nav-btn");
+    const pages = document.querySelectorAll(".page");
+
+    const quoteForm = document.getElementById("quote-form");
+    const clientName = document.getElementById("client-name");
+    const requestType = document.getElementById("request-type");
+    const selectedItem = document.getElementById("selected-item");
+    const quantity = document.getElementById("quantity");
+    const details = document.getElementById("details");
+    const summaryPreview = document.getElementById("summary-preview");
+    const copyBtn = document.getElementById("copy-summary");
+
+    function closeIntro() {
+      intro.classList.add("hidden");
+      player.pause();
+    }
+
+    function openIntro() {
+      intro.classList.remove("hidden");
+      player.currentTime = 0;
+      player.play().catch(() => {});
+    }
+
+    function openPage(pageId) {
+      pages.forEach((p) => p.classList.toggle("active", p.id === pageId));
+      navButtons.forEach((btn) => btn.classList.toggle("active", btn.dataset.page === pageId));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function selectPlanAndGo(planLabel) {
+      const exists = Array.from(selectedItem.options).some((opt) => opt.value === planLabel);
+      if (exists) {
+        selectedItem.value = planLabel;
+      }
+      updateSummary();
+      openPage("devis");
+    }
+
+    function buildSummaryText() {
+      const nameVal = clientName.value.trim() || "Non précisé";
+      const typeVal = requestType.value;
+      const itemVal = selectedItem.value;
+      const qtyVal = quantity.value || "1";
+      const notesVal = details.value.trim() || "Aucune précision";
+
+      return [
+        `Bonjour, voici ma ${typeVal.toLowerCase()} :`,
+        `• Nom / Pseudo : ${nameVal}`,
+        `• Offre / Article : ${itemVal}`,
+        `• Quantité : ${qtyVal}`,
+        `• Détails : ${notesVal}`
+      ].join("\n");
+    }
+
+    function updateSummary() {
+      summaryPreview.textContent = buildSummaryText();
+    }
+
+    player.addEventListener("ended", closeIntro);
+    skipBtn.addEventListener("click", closeIntro);
+    enterBtn.addEventListener("click", closeIntro);
+    replayBtn.addEventListener("click", openIntro);
+
+    navButtons.forEach((btn) => {
+      btn.addEventListener("click", () => openPage(btn.dataset.page));
+    });
+
+    document.querySelector(".brand").addEventListener("click", (e) => {
+      e.preventDefault();
+      openPage("accueil");
+    });
+
+    [clientName, requestType, selectedItem, quantity, details].forEach((el) => {
+      el.addEventListener("input", updateSummary);
+      el.addEventListener("change", updateSummary);
+    });
+
+    copyBtn.addEventListener("click", async () => {
+      const text = buildSummaryText();
+      try {
+        await navigator.clipboard.writeText(text);
+        alert("Récapitulatif copié dans le presse-papiers.");
+      } catch {
+        alert("Impossible de copier automatiquement. Sélectionne le texte dans l'aperçu.");
+      }
+    });
+
+    quoteForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = encodeURIComponent(buildSummaryText());
+      const signalUrl = `https://signal.me/#p/+${SIGNAL_PHONE}?text=${text}`;
+      window.open(signalUrl, "_blank", "noopener,noreferrer");
+    });
+
+    updateSummary();
+  </script>
+</body>
+</html>
