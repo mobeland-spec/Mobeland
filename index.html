@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MENEZ PARIS</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<div class="leaves" aria-hidden="true">🍃 🍃 🍃 🍃 🍃 🍃 🍃 🍃 🍃 🍃 🍃 🍃</div>
+
+<!-- VIDEO 1 FOIS -->
+<div id="videoBox"><video id="video" src="video.mp4" playsinline autoplay muted loop></video>
+<div class="videoBtns"><button id="sonBtn">🔊 ACTIVER LE SON</button><button id="passerBtn">Passer ›</button></div>
+<button id="sonCoin">Son On / Son Off</button></div>
+
+<header>
+<div class="topbar"><input id="recherche" placeholder="🔍 Rechercher..."><select id="lang"><option value="fr">Français</option><option value="en">English</option><option value="es">Español</option><option value="ar">العربية</option></select></div>
+<img src="header.jpg" alt="MENEZ PARIS" class="header">
+<div class="infos"><b>MENEZ PARIS</b><span class="ouvert">● Ouvert</span><span>Lun - Lun · 24h/24</span><span>4 PRODUITS · 4 CATÉGORIES</span></div>
+</header>
+
+<main id="liste">
+<!-- PRODUIT 1 ZIP -->
+<section class="card" data-nom="ZIP"><img src="produit1.JPG" alt="ZIP"><h2>Red Bull ZIP <span class="badge">ZIP</span></h2><p>Canette blanche</p>
+<div class="packs"><button data-p="1 pack - 60€" data-prix="60">1 pack<br><b>60€</b></button><button data-p="2 pack - 120€" data-prix="120">2 pack<br><b>120€</b></button><button data-p="3 pack - 170€" data-prix="170">3 pack<br><b>170€</b></button><button data-p="4 pack - 220€" data-prix="220">4 pack<br><b>220€</b></button><button data-p="5 pack - 270€" data-prix="270">5 pack<br><b>270€</b></button></div><button class="add">+ Ajouter</button></section>
+<!-- PRODUIT 2 VERT -->
+<section class="card" data-nom="VERT"><img src="produit2.JPG" alt="VERT"><h2>Red Bull Vert</h2><p>Édition verte</p>
+<div class="packs"><button data-p="1 pack - 50€" data-prix="50">1 pack<br><b>50€</b></button><button data-p="2 pack - 90€" data-prix="90">2 pack<br><b>90€</b></button><button data-p="3 pack - 120€" data-prix="120">3 pack<br><b>120€</b></button></div><button class="add">+ Ajouter</button></section>
+<!-- PRODUIT 3 ROUGE -->
+<section class="card" data-nom="ROUGE"><img src="produit3.JPG" alt="ROUGE"><h2>Red Bull Rouge</h2><p>Édition rouge</p>
+<div class="packs"><button data-p="1 pack - 50€" data-prix="50">1 pack<br><b>50€</b></button><button data-p="2 pack - 100€" data-prix="100">2 pack<br><b>100€</b></button><button data-p="3 pack - 140€" data-prix="140">3 pack<br><b>140€</b></button><button data-p="5 pack - 200€" data-prix="200">5 pack<br><b>200€</b></button></div><button class="add">+ Ajouter</button></section>
+<!-- PRODUIT 4 BULL ROUGE -->
+<section class="card" data-nom="BULL ROUGE"><img src="produit4.JPG" alt="BULL ROUGE"><h2>Red Bull Bull Rouge</h2><p>Petits packs</p>
+<div class="packs"><button data-p="5 ptit pack - 50€" data-prix="50">5 ptit pack<br><b>50€</b></button><button data-p="10 ptit pack - 90€" data-prix="90">10 ptit pack<br><b>90€</b></button><button data-p="15 ptit pack - 120€" data-prix="120">15 ptit pack<br><b>120€</b></button></div><button class="add">+ Ajouter</button></section>
+</main>
+
+<button id="voirCmd">Voir ma commande 🛒 <span id="count">0</span></button>
+
+<div id="panier" class="hidden">
+<h3>Ma commande / Devis</h3><div id="lignes"></div><p>Total : <b id="total">0€</b></p>
+<input id="prenom" placeholder="Prénom (optionnel)"><input id="quartier" placeholder="Quartier (optionnel)">
+<button id="signalBtn">Envoyer mon message sur Signal</button>
+<button id="copierBtn">Copier le devis</button><button id="viderBtn">Vider</button><button id="fermerBtn">Fermer</button>
+</div>
+
+<nav class="bottom">Filtres · Catégories · Contact · Profil</nav>
+<script src="script.js"></script>
+</body></html>
