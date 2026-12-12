@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modifier mon menu</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px 16px 120px;max-width:640px;margin:0 auto;background:#050d0c;color:#e8f5f0;font-family:"Helvetica Neue",Arial,sans-serif}
+h1{margin:6px 0 10px}ol{color:#9ab;line-height:1.6;padding-left:20px}
+input,select{font:inherit;color:#e8f5f0;background:#0c1716;border:1px solid #1f4a40;border-radius:12px;padding:10px;min-width:0}
+button,.btn{font:inherit;cursor:pointer;color:#e8f5f0;background:#12231f;border:1px solid #1f4a40;border-radius:12px;padding:10px 14px}
+.card{border:1px solid #1f4a40;border-radius:18px;background:#0a1413;padding:14px;margin:16px 0}
+.head{display:flex;gap:8px}.head input{flex:1;font-weight:700;font-size:17px}
+.mid{display:flex;gap:12px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.pic{width:96px;height:96px;border-radius:14px;border:1px solid #1f4a40;background:#0c1716;overflow:hidden;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#7aa89c}
+.pic img{width:100%;height:100%;object-fit:cover}
+.btn input{display:none}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row .n{flex:1}.row .pr{width:84px}
+.x{padding:8px 12px;color:#ff8a80}
+.big{position:fixed;left:16px;right:16px;bottom:16px;max-width:608px;margin:0 auto;background:#8ef5d0;color:#042;font-weight:700;font-size:17px;padding:16px;border:0}
+.add{width:100%;border-style:dashed}
+#msg{color:#8ef5d0;margin-top:12px;line-height:1.5}
+label.w{display:block;margin:12px 0}label.w input{width:100%;margin-top:6px}
+small{color:#7aa89c}
+</style></head><body>
+<h1>Modifier mon menu</h1>
+<ol>
+<li>Change tes titres, tes prix et tes images ci-dessous.</li>
+<li>Appuie sur <b>Télécharger menu.js</b> (bouton vert en bas).</li>
+<li>Remplace l’ancien fichier <b>menu.js</b> de ton dossier par le nouveau, puis remets ton dossier en ligne.</li>
+</ol>
+<label class="w">Mon numéro WhatsApp (pour recevoir les commandes)<input id="wa" inputmode="tel" placeholder="ex : 0759182768"></label>
+<div id="list"></div>
+<button class="add" id="add">+ Ajouter un produit</button>
+<div id="msg"></div>
+<button class="big" id="dl">⬇ Télécharger menu.js</button>
+<script src="menu.js"></script>
+<script>
+var data=JSON.parse(JSON.stringify(P)),wa=document.getElementById('wa'),list=document.getElementById('list'),msg=document.getElementById('msg');
+wa.value=(typeof CONTACT!=='undefined'&&CONTACT.whatsapp)||'';
+var COL=['#d9d9d9','#3fae5a','#e0392b','#2f7fe0','#e8a02b','#9b59d0'];
+function h(t,a,k){var e=document.createElement(t);for(var x in a){if(x=='on'){for(var ev in a.on)e[ev]=a.on[ev]}else if(x=='value'){e.value=a[x]}else e.setAttribute(x,a[x])}(k||[]).forEach(function(c){e.append(c)});return e}
+function readImg(file,cb){var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var s=Math.min(1,800/Math.max(im.width,im.height)),c=document.createElement('canvas'),x;c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);x=c.getContext('2d');x.fillStyle='#0c1716';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.85))};im.src=r.result};r.readAsDataURL(file)}
+function move(i,d){var j=i+d;if(j<0||j>=data.length)return;var t=data[i];data[i]=data[j];data[j]=t;render()}
+function render(){
+list.innerHTML='';
+data.forEach(function(p,i){
+var pic=h('div',{class:'pic'},[p.img?h('img',{src:p.img,alt:'',on:{onerror:function(){this.replaceWith('Image introuvable')}}}):'Pas d’image']);
+var file=h('input',{type:'file',accept:'image/*',on:{onchange:function(){if(this.files[0])readImg(this.files[0],function(d){p.img=d;render()})}}});
+var cat=h('select',{on:{onchange:function(){p.cat=this.value}}},[h('option',{value:'packs'},['Packs']),h('option',{value:'petits'},['Petits packs'])]);cat.value=p.cat||'packs';
+var rows=p.opts.map(function(o,k){return h('div',{class:'row'},[
+h('input',{class:'n',value:o[0],placeholder:'ex : 2 packs',on:{oninput:function(){o[0]=this.value}}}),
+h('input',{class:'pr',type:'number',step:'0.5',min:'0',value:o[1],on:{oninput:function(){o[1]=parseFloat(this.value)||0}}}),
+h('span',{},['€']),
+h('button',{class:'x',title:'Supprimer ce pack',on:{onclick:function(){p.opts.splice(k,1);render()}}},['✕'])])});
+list.append(h('div',{class:'card'},[
+h('div',{class:'head'},[
+h('input',{value:p.nom,placeholder:'Titre du produit',on:{oninput:function(){p.nom=this.value}}}),
+h('button',{title:'Monter',on:{onclick:function(){move(i,-1)}}},['↑']),
+h('button',{title:'Descendre',on:{onclick:function(){move(i,1)}}},['↓']),
+h('button',{class:'x',title:'Supprimer le produit',on:{onclick:function(){if(confirm('Supprimer ce produit ?')){data.splice(i,1);render()}}}},['✕'])]),
+h('div',{class:'mid'},[pic,h('div',{},[
+h('label',{class:'btn'},['📷 Choisir une image',file]),' ',
+p.img?h('button',{on:{onclick:function(){p.img='';render()}}},['Retirer']):'',
+h('div',{style:'margin-top:10px'},[cat])])]),
+h('small',{},['Packs et prix :']),
+h('div',{},rows),
+h('button',{on:{onclick:function(){p.opts.push(['',0]);render()}}},['+ Ajouter un pack'])]))});
+}
+document.getElementById('add').onclick=function(){data.push({id:'p'+Date.now(),cat:'packs',nom:'Nouveau produit',c:COL[data.length%COL.length],img:'',opts:[['1 pack',5]]});render();window.scrollTo(0,document.body.scrollHeight)};
+function build(){var n=wa.value.replace(/\D/g,'');if(/^0\d{9}$/.test(n))n='33'+n.slice(1);wa.value=n;
+return '/* Menu généré le '+new Date().toLocaleString('fr-FR')+' */\nvar CONTACT='+JSON.stringify({whatsapp:n,telegram:(typeof CONTACT!=='undefined'&&CONTACT.telegram)||''})+';\nvar P=[\n'+data.map(function(p){return JSON.stringify(p)}).join(',\n')+'\n];\n'}
+document.getElementById('dl').onclick=function(){var b=new Blob([build()],{type:'text/javascript;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='menu.js';document.body.appendChild(a);a.click();a.remove();msg.innerHTML='✅ <b>menu.js</b> téléchargé. Remplace l’ancien <b>menu.js</b> de ton dossier par celui-ci, puis remets ton dossier en ligne.'};
+render();
+</script></body></html>
